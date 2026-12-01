@@ -219,16 +219,16 @@
         data/pv_base.json 可选设起始基数（数字或 {base, from, to}），from/to 用于日期分布均摊 ===== */ -}}
   {{- $pvCounts := dict -}}
   {{- $pvFetchedAt := "" -}}
-  {{- with site.Data.pv_stats -}}
+  {{- with hugo.Data.pv_stats -}}
     {{- with .counts }}{{ $pvCounts = . }}{{ end -}}
     {{- $pvFetchedAt = .fetched_at | default "" -}}
   {{- end -}}
-  {{- $pvBaseMap := site.Data.pv_base | default dict -}}
+  {{- $pvBaseMap := hugo.Data.pv_base | default dict -}}
   {{- $pvSince := site.Params.pvSince | default "2026-10-04" -}}
   {{- /* 逐日快照：data/pv_history.json 由 CI 每日存档（date, total）；
         相邻两天的差值即当日真实新增，首日为基线计 0。无历史时回退均摊估算 */ -}}
   {{- $pvDaily := slice -}}
-  {{- with site.Data.pv_history -}}
+  {{- with hugo.Data.pv_history -}}
     {{- $histDays := .days -}}
     {{- range $i, $d := $histDays -}}
       {{- $delta := 0 -}}

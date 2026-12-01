@@ -114,7 +114,7 @@
      data/pv_base.json 可给单篇文章设起始基数（数字或 {base, from, to}），显示值 = 实时计数 + 基数；
      from/to 同时用于统计页「阅读量日期分布」把基线均摊到指定日期区间 */ -}}
 {{- $pvBase := 0 -}}
-{{- with site.Data.pv_base -}}
+{{- with hugo.Data.pv_base -}}
   {{- with index . $.RelPermalink -}}
     {{- if reflect.IsMap . -}}{{- $pvBase = .base | default 0 -}}{{- else -}}{{- $pvBase = . -}}{{- end -}}
   {{- end -}}
