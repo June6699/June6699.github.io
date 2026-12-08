@@ -1299,9 +1299,12 @@ a.sidebar-tag-nav__flat:hover {
     scroll-margin-top: calc(var(--header-height, 60px) + 1rem);
 }
 
-/* 宽高属性预留图片空间；窄屏仍按原始比例缩放 */
+/* 宽高属性预留图片空间；窄屏仍按原始比例缩放；
+   超长图（渲染高度超 1600px）等比收窄，避免竖长截图占据过多版面 */
 .post-content img {
     height: auto;
+    max-height: 1600px;
+    width: auto;
 }
 
 /* 图片灯箱（PhotoSwipe）：可点击放大的正文图片显示放大镜光标；
