@@ -142,7 +142,9 @@ B区室是基因组中转录沉默、染色质压缩的区域（异染色质）�
 - Q2：那么为什么RNA又那么整齐？
 - A2：因为RNA聚类靠的是基因表达，标记的是细胞类型（细胞身份本身），而非细胞的状态，他们的RNA表达足够相似。
 
-<img src="./images/article1-hires-hic-rna-seq-linking-genome-structures/image-20260307205221960.png" alt="image-20260307205221960" style="zoom: 80%;" /><img src="./images/article1-hires-hic-rna-seq-linking-genome-structures/image-20260307205243822.png" alt="image-20260307205243822" style="zoom:50%;" />
+![image-20260307205221960](./images/article1-hires-hic-rna-seq-linking-genome-structures/image-20260307205221960.png)
+
+![image-20260307205243822](./images/article1-hires-hic-rna-seq-linking-genome-structures/image-20260307205243822.png)
 
 > [!IMPORTANT]
 >
