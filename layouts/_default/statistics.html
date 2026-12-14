@@ -176,7 +176,7 @@
   {{- range $item := $pvItems }}
     {{- with $item.tag }}
       {{- if not (in $pvTagNames .) }}{{ $pvTagNames = $pvTagNames | append . }}{{ end -}}
-      {{- $pvTagSum.Add . (add ($pvTagSum.Get . | default 0) $item.total) -}}
+      {{- $pvTagSum.Add . $item.total -}}
     {{- end }}
   {{- end }}
   {{- $pvTagRows := slice -}}
@@ -203,7 +203,7 @@
         <span class="stat-label">文章总数</span>
       </div>
       <div class="stat-card">
-        <span class="stat-number" data-pv-countup="{{ $pvTotal }}">{{ $pvTotal }}</span>
+        <span class="stat-number" data-pv-countup="{{ printf "%.0f" (float $pvTotal) }}">{{ printf "%.0f" (float $pvTotal) }}</span>
         <span class="stat-label">总阅读量</span>
       </div>
       <div class="stat-card">
@@ -298,7 +298,7 @@
             <a class="stat-pv-rank__link" href="{{ $p.path }}" title="{{ $p.title }}">{{ $p.title }}</a>
             <span class="stat-pv-rank__track"><span class="stat-pv-rank__bar" style="--pv-w: {{ printf "%.2f" $w }}%"></span></span>
           </div>
-          <span class="stat-pv-rank__val">{{ $p.total }}</span>
+          <span class="stat-pv-rank__val">{{ printf "%.0f" (float $p.total) }}</span>
         </li>
         {{- end }}
       </ol>
@@ -316,7 +316,7 @@
         <li class="stat-pv-rank__item">
           <span class="stat-pv-tag-name" style="--pv-c: {{ $t.color }}"><i aria-hidden="true"></i>{{ $t.name }}</span>
           <span class="stat-pv-rank__track"><span class="stat-pv-rank__bar" style="--pv-w: {{ printf "%.2f" $w }}%; background: {{ $t.color }}"></span></span>
-          <span class="stat-pv-rank__val">{{ $t.total }}</span>
+          <span class="stat-pv-rank__val">{{ printf "%.0f" (float $t.total) }}</span>
         </li>
         {{- end }}
       </ol>
