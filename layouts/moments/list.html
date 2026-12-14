@@ -55,6 +55,7 @@
   </section>
 
   <section class="moments-vlayout" data-moments-feed hidden>
+    {{- partial "moments_statistics.html" . -}}
     {{- $pages := .RegularPages.ByDate.Reverse -}}
     {{- if gt (len $pages) 0 -}}
     <aside class="moments-vtimeline" data-moments-vtimeline>
@@ -120,7 +121,6 @@
       </div>
     </article>
     {{- end -}}
-    {{- partial "moments_statistics.html" . -}}
   </section>
 
   <script defer src="{{ "/js/moments-gate.js" | relURL }}"></script>
