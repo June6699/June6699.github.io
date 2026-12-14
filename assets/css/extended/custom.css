@@ -3655,7 +3655,12 @@ a.sidebar-tag-nav__flat:hover {
 .moments-vtimeline[data-mode="month"] .moments-vtimeline__item { color: #0891b2; }
 .moments-vtimeline[data-mode="day"] .moments-vtimeline__item { color: #7c3aed; }
 
-.moments-vstage .moments-feed__item {
+.moments-year-anchor {
+    display: block;
+    height: 0;
+    scroll-margin-top: calc(var(--header-height, 60px) + 1rem);
+}
+
     scroll-margin-top: calc(var(--header-height, 60px) + 1rem);
     margin-bottom: 1rem;
 }

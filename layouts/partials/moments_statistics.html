@@ -74,8 +74,13 @@
   <section class="stat-section">
     <h3>热门标签</h3>
     <ul class="terms-tags tag-cloud">
+      {{- $pages := $moments.ByDate.Reverse -}}
       {{- range $name := $tagNames }}
-      <li><span>{{ $name }} <sup>{{ $tagCounts.Get $name }}</sup></span></li>
+        {{- $targetID := "" -}}
+        {{- range $idx, $page := $pages -}}
+          {{- if and (eq $targetID "") (in $page.Params.tags $name) -}}{{- $targetID = printf "moment-%d" $idx -}}{{- end -}}
+        {{- end -}}
+        {{- with $targetID }}<li><a href="#{{ . }}" data-moments-internal-jump>{{ $name }} <sup>{{ $tagCounts.Get $name }}</sup></a></li>{{- end -}}
       {{- end }}
     </ul>
   </section>
@@ -83,7 +88,8 @@
     <h3>按年归档</h3>
     <ul class="stat-archives">
       {{- range $moments.GroupByDate "2006" }}
-      <li><span>{{ .Key }}</span> <sup>{{ len .Pages }}</sup></li>
+      {{- $yearPages := .Pages.ByDate -}}
+      {{- with index $yearPages 0 }}<li><a href="{{ "moments/" | relLangURL }}#moment-year-{{ .Date.Format "2006" }}">{{ .Date.Format "2006" }}</a> <sup>{{ len $yearPages }}</sup></li>{{- end }}
       {{- end }}
     </ul>
   </section>

@@ -78,6 +78,8 @@
     <div class="moments-vstage" data-moments-stage>
       {{- range $idx, $p := $pages -}}
       {{- $aid := printf "moment-%d" $idx -}}
+      {{- $isYearStart := or (eq $idx 0) (ne $p.Date.Year (index $pages (sub $idx 1)).Date.Year) -}}
+      {{- if $isYearStart }}<span class="moments-year-anchor" id="moment-year-{{ $p.Date.Format "2006" }}" aria-hidden="true"></span>{{- end -}}
       <section
         id="{{ $aid }}"
         class="moments-feed__item"

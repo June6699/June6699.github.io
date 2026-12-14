@@ -411,7 +411,16 @@
         history.replaceState(null, "", "#moments-statistics");
       });
     }
-    var passwordInput = form ? form.querySelector('input[type="password"]') : null;
+    root.querySelectorAll("[data-moments-internal-jump]").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        var target = document.querySelector(link.getAttribute("href"));
+        if (!target) return;
+        event.preventDefault();
+        var top = target.getBoundingClientRect().top + window.pageYOffset - getHeaderOffset();
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        history.replaceState(null, "", link.getAttribute("href"));
+      });
+    });
     var rememberInput = root.querySelector("[data-moments-remember]");
     var status = root.querySelector("[data-moments-status]");
     var forgotButton = root.querySelector("[data-moments-forgot]");
