@@ -115,18 +115,34 @@
   {{- end -}}
   {{- $pvBaseMap := hugo.Data.pv_base | default dict -}}
   {{- $pvSince := site.Params.pvSince | default "2026-10-04" -}}
-  {{- /* 逐日快照：data/pv_history.json 由 CI 每日存档（date, total）；
-        相邻两天的差值即当日真实新增，首日为基线计 0。无历史时回退均摊估算 */ -}}
+  {{- /* 逐日快照：CI 同时存档站点总数和逐篇累计数；历史旧记录仍显示每日总量但没有文章榜 */ -}}
   {{- $pvDaily := slice -}}
   {{- with hugo.Data.pv_history -}}
     {{- $histDays := .days -}}
     {{- range $i, $d := $histDays -}}
       {{- $delta := 0 -}}
+      {{- $rankItems := slice -}}
+      {{- $hasRank := false -}}
+      {{- $previous := dict -}}
       {{- if gt $i 0 -}}
-        {{- $diff := sub $d.total (index $histDays (sub $i 1)).total -}}
+        {{- $previous = index $histDays (sub $i 1) -}}
+        {{- $diff := sub $d.total $previous.total -}}
         {{- if gt $diff 0 -}}{{ $delta = $diff }}{{ end -}}
+        {{- if and (reflect.IsMap $d.counts) (reflect.IsMap $previous.counts) -}}
+          {{- $hasRank = true -}}
+          {{- range $posts -}}
+            {{- $currentCount := int (index $d.counts .RelPermalink | default 0) -}}
+            {{- $previousCount := int (index $previous.counts .RelPermalink | default 0) -}}
+            {{- $postDelta := sub $currentCount $previousCount -}}
+            {{- if gt $postDelta 0 -}}
+              {{- $rankItems = $rankItems | append (dict "title" .Title "path" .RelPermalink "pv" $postDelta) -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $rankItems = sort $rankItems "pv" "desc" -}}
+          {{- $rankItems = first 10 $rankItems -}}
+        {{- end -}}
       {{- end -}}
-      {{- $pvDaily = $pvDaily | append (dict "date" $d.date "pv" $delta) -}}
+      {{- $pvDaily = $pvDaily | append (dict "date" $d.date "pv" $delta "hasRank" $hasRank "rank" $rankItems) -}}
     {{- end -}}
   {{- end -}}
   {{- $pvItems := slice -}}
@@ -578,7 +594,14 @@
     if (real) {
       history.forEach(function (d) {
         var pv = +d.pv || 0;
-        series.push({ ms: parseDay(d.date), base: 0, live: pv, total: pv });
+        series.push({
+          ms: parseDay(d.date),
+          base: 0,
+          live: pv,
+          total: pv,
+          hasRank: !!d.hasRank,
+          rank: Array.isArray(d.rank) ? d.rank : []
+        });
       });
     } else {
     var today = parseDay(dayStr(Date.now()));
@@ -617,20 +640,54 @@
     series.forEach(function (d, i) {
       var h = Math.max(2, Math.round((d.total / max) * 100));
       var baseH = d.total > 0 ? Math.max(0, Math.round((d.base / d.total) * 100)) : 0;
+      var date = dayStr(d.ms);
       var label = (i % labelEvery === 0 || i === series.length - 1)
-        ? '<span class="stat-pv-daily__xlabel">' + dayStr(d.ms).slice(5).replace('-', '/') + '</span>'
+        ? '<span class="stat-pv-daily__xlabel">' + date.slice(5).replace('-', '/') + '</span>'
         : '';
-      html += '<div class="stat-pv-daily__col" data-i="' + i + '" style="transition-delay:' + Math.min(i * 18, 500) + 'ms">'
-        + '<div class="stat-pv-daily__bar" style="--h:' + h + '%">'
+      html += '<button type="button" class="stat-pv-daily__col" data-i="' + i + '" aria-label="' + date + '，新增 ' + Math.round(d.total) + '，点击查看文章阅读榜" aria-pressed="false" style="transition-delay:' + Math.min(i * 18, 500) + 'ms">'
+        + '<span class="stat-pv-daily__bar" style="--h:' + h + '%">'
         + '<span class="stat-pv-daily__seg stat-pv-daily__seg--base" style="height:' + baseH + '%"></span>'
         + '<span class="stat-pv-daily__seg stat-pv-daily__seg--live" style="height:' + (100 - baseH) + '%"></span>'
-        + '</div>' + label + '</div>';
+        + '</span>' + label + '</button>';
     });
-    html += '</div><div class="stat-pv-daily__tooltip" hidden></div>';
+    html += '</div><div class="stat-pv-daily__tooltip" hidden></div>'
+      + '<section class="stat-pv-daily__rank" hidden><h4></h4><p class="stat-pv-daily__rank-note"></p><ol></ol></section>';
     el.innerHTML = html;
 
     var tooltip = el.querySelector('.stat-pv-daily__tooltip');
+    var rankPanel = el.querySelector('.stat-pv-daily__rank');
     var plot = el.querySelector('.stat-pv-daily__plot');
+    function showRank(d, button) {
+      rankPanel.hidden = false;
+      rankPanel.querySelector('h4').textContent = dayStr(d.ms) + ' 文章阅读榜';
+      var note = rankPanel.querySelector('.stat-pv-daily__rank-note');
+      var list = rankPanel.querySelector('ol');
+      list.textContent = '';
+      Array.prototype.forEach.call(el.querySelectorAll('.stat-pv-daily__col'), function (col) {
+        col.setAttribute('aria-pressed', col === button ? 'true' : 'false');
+      });
+      if (!d.hasRank) {
+        note.textContent = '该日期没有逐篇快照，暂时无法还原文章阅读榜。';
+        return;
+      }
+      if (!d.rank.length) {
+        note.textContent = '当天没有文章阅读增量记录。';
+        return;
+      }
+      note.textContent = '';
+      d.rank.forEach(function (item, index) {
+        var row = document.createElement('li');
+        var link = document.createElement('a');
+        link.href = item.path;
+        link.textContent = item.title;
+        var value = document.createElement('span');
+        value.textContent = '+' + Math.round(+item.pv || 0);
+        row.appendChild(document.createTextNode((index + 1) + ' '));
+        row.appendChild(link);
+        row.appendChild(value);
+        list.appendChild(row);
+      });
+    }
     Array.prototype.forEach.call(el.querySelectorAll('.stat-pv-daily__col'), function (col) {
       function show() {
         var d = series[+col.getAttribute('data-i')];
@@ -640,7 +697,6 @@
           + (d.base ? '<span>基线 ' + Math.round(d.base) + ' + 实时 ' + Math.round(d.live) + '</span>' : '');
         var cr = col.getBoundingClientRect();
         var er = el.getBoundingClientRect();
-        // 钳制在容器内，避免首尾柱子的 tooltip 在窄屏上撑出横向滚动
         var leftPx = cr.left - er.left + cr.width / 2;
         var half = tooltip.offsetWidth / 2 + 2;
         leftPx = Math.max(half, Math.min(leftPx, el.clientWidth - half));
@@ -651,6 +707,7 @@
       col.addEventListener('focus', show);
       col.addEventListener('mouseleave', function () { tooltip.hidden = true; });
       col.addEventListener('blur', function () { tooltip.hidden = true; });
+      col.addEventListener('click', function () { showRank(series[+col.getAttribute('data-i')], col); });
     });
     plot && (plot.__pvSeries = series);
     requestAnimationFrame(function () { el.classList.add('is-inview'); });

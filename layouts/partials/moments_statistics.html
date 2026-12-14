@@ -6,7 +6,11 @@
 {{- $totalChars := 0 -}}
 {{- $tagCounts := newScratch -}}
 {{- $tagChars := newScratch -}}
+{{- $rootTagCounts := newScratch -}}
 {{- $tagNames := slice -}}
+{{- $rootTagNames := slice -}}
+{{- $oldest := $moments.ByDate | first 1 -}}
+{{- $newest := $moments.ByDate.Reverse | first 1 -}}
 {{- range $moments -}}
   {{- $chars := countrunes (plainify .Content) -}}
   {{- $totalChars = add $totalChars $chars -}}
@@ -22,7 +26,11 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- with $primaryTag }}{{- $tagChars.Add . $chars -}}{{- end -}}
+  {{- with $primaryTag -}}
+    {{- if not (in $rootTagNames .) -}}{{- $rootTagNames = $rootTagNames | append . -}}{{- end -}}
+    {{- $tagChars.Add . $chars -}}
+    {{- $rootTagCounts.Add . 1 -}}
+  {{- end -}}
 {{- end -}}
 <section class="moments-statistics stat-category">
   <header class="stat-category__header">
@@ -36,12 +44,21 @@
     <div class="stat-card"><span class="stat-number">{{ len (where $moments "Date.Year" $nowYear) }}</span><span class="stat-label">{{ $nowYear }} 年新动态</span></div>
   </section>
   <section class="stat-section">
+    <h3>时间线</h3>
+    <ul class="stat-timeline">
+      {{- if gt (len $oldest) 0 }}
+        {{- with index $oldest 0 }}<li>最早动态：<a href="{{ .RelPermalink }}">{{ .Title }}</a>（{{ .Date.Format "2006-01-02" }}）</li>{{- end }}
+        {{- with index $newest 0 }}<li>最新动态：<a href="{{ .RelPermalink }}">{{ .Title }}</a>（{{ .Date.Format "2006-01-02" }}）</li>{{- end }}
+      {{- else }}<li>暂无已发布动态</li>{{- end }}
+    </ul>
+  </section>
+  <section class="stat-section">
     <h3>动态字数分布</h3>
     <ol class="stat-tag-breakdown">
-      {{- range $name := $tagNames }}
+      {{- range $name := $rootTagNames }}
       <li class="stat-tag-item">
         <span class="stat-tag-name">{{ $name }}</span>
-        <span class="stat-tag-meta">{{ $tagChars.Get (index (split $name "/") 0) | default 0 }} 字符 · {{ $tagCounts.Get $name }} 条动态</span>
+        <span class="stat-tag-meta">{{ $tagChars.Get $name }} 字符 · {{ $rootTagCounts.Get $name }} 条动态</span>
       </li>
       {{- end }}
     </ol>
