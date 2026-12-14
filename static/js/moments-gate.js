@@ -395,6 +395,22 @@
     var feed = root.querySelector("[data-moments-feed]");
     var gate = root.querySelector("[data-moments-gate-panel]");
     var form = root.querySelector("[data-moments-gate-form]");
+    var statisticsJump = root.querySelector("[data-moments-statistics-jump]");
+    if (statisticsJump) {
+      statisticsJump.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (!root.classList.contains("is-unlocked")) {
+          if (passwordInput) passwordInput.focus();
+          if (gate) gate.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        var target = root.querySelector("#moments-statistics");
+        if (!target) return;
+        var top = target.getBoundingClientRect().top + window.pageYOffset - getHeaderOffset();
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        history.replaceState(null, "", "#moments-statistics");
+      });
+    }
     var passwordInput = form ? form.querySelector('input[type="password"]') : null;
     var rememberInput = root.querySelector("[data-moments-remember]");
     var status = root.querySelector("[data-moments-status]");

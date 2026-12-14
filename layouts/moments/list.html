@@ -14,6 +14,9 @@
       {{- if .Description }}
       <p class="moments-hero__lead">{{ .Description }}</p>
       {{- end }}
+      <div class="moments-hero__actions">
+        <a class="moments-statistics-jump" href="#moments-statistics" data-moments-statistics-jump>查看动态统计</a>
+      </div>
       {{- if .Content }}
       <div class="moments-hero__intro post-content">{{ .Content }}</div>
       {{- end }}

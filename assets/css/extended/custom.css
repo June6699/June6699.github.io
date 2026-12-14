@@ -3470,7 +3470,44 @@ a.sidebar-tag-nav__flat:hover {
     }
 }
 
-/* ===== moments 左侧竖轴时间线（新版） ===== */
+/* 动态统计快捷入口 */
+.moments-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.9rem;
+}
+
+.moments-statistics-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.55rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border) 64%);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 11%, var(--entry) 89%);
+    color: var(--accent);
+    font-weight: 650;
+    text-decoration: none;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.moments-statistics-jump:hover {
+    background: color-mix(in srgb, var(--accent) 18%, var(--entry) 82%);
+    transform: translateY(-1px);
+}
+
+.moments-statistics-jump:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.moments-statistics:target {
+    scroll-margin-top: calc(var(--header-height, 60px) + 1rem);
+}
+
+
 .moments-vlayout {
     display: block;
 }
