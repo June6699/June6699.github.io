@@ -17,11 +17,6 @@
     <a class="stat-nav__chip" href="#stat-latest">最新文章</a>
     <a class="stat-nav__chip" href="#stat-archives">文章归档</a>
     <span class="stat-nav__divider" aria-hidden="true"></span>
-    <a class="stat-nav__chip" href="#stat-moments">动态总览</a>
-    <a class="stat-nav__chip" href="#stat-moment-chars">动态字数分布</a>
-    <a class="stat-nav__chip" href="#stat-moment-tags">动态标签</a>
-    <a class="stat-nav__chip" href="#stat-moment-latest">最新动态</a>
-    <a class="stat-nav__chip" href="#stat-moment-archives">动态归档</a>
     <span class="stat-nav__indicator" aria-hidden="true"></span>
   </div>
   <span class="stat-nav__progress" aria-hidden="true"></span>
@@ -32,10 +27,6 @@
   {{- $posts = where $posts "Draft" false }}
   {{- $posts = where $posts "Title" "ne" "" }}
   {{- $posts = where $posts "Date.Year" "gt" 1 }}
-  {{- $moments := where site.RegularPages "Section" "moments" }}
-  {{- $moments = where $moments "Draft" false }}
-  {{- $moments = where $moments "Title" "ne" "" }}
-  {{- $moments = where $moments "Date.Year" "gt" 1 }}
   {{- $excludeTerms := slice "日常" "博客" }}
   {{- $palette := slice "#2563eb" "#f97316" "#14b8a6" "#8b5cf6" "#eab308" "#ef4444" "#0f766e" "#7c3aed" "#ec4899" "#84cc16" "#06b6d4" "#f59e0b" }}
   {{- $currentYear := now.Year }}
@@ -114,107 +105,6 @@
   {{- $postsThisYear := where $posts "Date.Year" $currentYear }}
   {{- $oldest := $posts.ByDate | first 1 }}
   {{- $newest := $posts.ByDate.Reverse | first 1 }}
-
-  {{- $momentTagCount := newScratch }}
-  {{- $momentTopTagChars := newScratch }}
-  {{- $momentTopTagPostCount := newScratch }}
-  {{- $momentScratch := newScratch }}
-  {{- $momentScratch.Set "totalChars" 0 }}
-  {{- $momentTotal := len $moments }}
-  {{- $momentTopLevelTags := slice }}
-  {{- range $moments }}
-    {{- $chars := countrunes (plainify .Content) -}}
-    {{- $momentScratch.Add "totalChars" $chars -}}
-    {{- /* 标签云仍统计每个具体标签出现次数；但每条动态只归入第一个有效一级标签计字数，避免重复 */ -}}
-    {{- $primaryMomentTop := "" -}}
-    {{- with .Params.tags }}
-      {{- range . }}
-        {{- $t := . | string -}}
-        {{- if in $excludeTerms $t -}}{{- continue -}}{{- end -}}
-        {{- $momentTagCount.Set (printf "mc_%s" $t) (add ($momentTagCount.Get (printf "mc_%s" $t) | default 0) 1) -}}
-        {{- $cand := index (split $t "/") 0 -}}
-        {{- if in $excludeTerms $cand -}}{{- continue -}}{{- end -}}
-        {{- if eq $primaryMomentTop "" -}}{{- $primaryMomentTop = $cand -}}{{- end -}}
-      {{- end }}
-    {{- end }}
-    {{- with $primaryMomentTop }}
-      {{- if not (in $momentTopLevelTags .) -}}
-        {{- $momentTopLevelTags = $momentTopLevelTags | append . -}}
-      {{- end -}}
-      {{- $momentTopTagChars.Set (printf "chars_%s" .) (add ($momentTopTagChars.Get (printf "chars_%s" .) | default 0) $chars) -}}
-      {{- $momentTopTagPostCount.Set (printf "posts_%s" .) (add ($momentTopTagPostCount.Get (printf "posts_%s" .) | default 0) 1) -}}
-    {{- end }}
-  {{- end }}
-  {{- $momentTotalChars := $momentScratch.Get "totalChars" }}
-  {{- $momentTerms := slice }}
-  {{- $momentSeenTerms := newScratch }}
-  {{- range $_, $taxonomy := site.Taxonomies.tags }}
-    {{- $t := $taxonomy.Page.Title -}}
-    {{- $rel := $taxonomy.Page.RelPermalink -}}
-    {{- if in $excludeTerms $t -}}{{- continue -}}{{- end -}}
-    {{- $c := $momentTagCount.Get (printf "mc_%s" $t) | default 0 -}}
-    {{- if and (gt $c 0) (not ($momentSeenTerms.Get (printf "rel_%s" $rel))) -}}
-      {{- $momentSeenTerms.Set (printf "rel_%s" $rel) true -}}
-      {{- $momentTerms = $momentTerms | append (dict "name" $taxonomy.Page.LinkTitle "raw" $t "rel" $rel "count" $c) -}}
-    {{- end -}}
-  {{- end }}
-  {{- $momentPublicTags := slice }}
-  {{- range $_, $term := $momentTerms }}
-    {{- $state := newScratch -}}
-    {{- $state.Set "isLeaf" true -}}
-    {{- $prefix := printf "%s/" $term.raw -}}
-    {{- range $_, $other := $momentTerms }}
-      {{- if and (ne $other.raw $term.raw) (hasPrefix $other.raw $prefix) -}}
-        {{- $state.Set "isLeaf" false -}}
-      {{- end -}}
-    {{- end }}
-    {{- if $state.Get "isLeaf" -}}
-      {{- $momentPublicTags = $momentPublicTags | append $term -}}
-    {{- end -}}
-  {{- end }}
-  {{- $momentTopTagRaw := slice }}
-  {{- range $momentTopLevelTags }}
-    {{- $chars := $momentTopTagChars.Get (printf "chars_%s" .) | default 0 -}}
-    {{- if gt $chars 0 -}}
-      {{- $momentTopTagRaw = $momentTopTagRaw | append (dict
-        "name" .
-        "chars" $chars
-        "posts" ($momentTopTagPostCount.Get (printf "posts_%s" .) | default 0)
-      ) -}}
-    {{- end -}}
-  {{- end }}
-  {{- $momentTopTagRaw = sort $momentTopTagRaw "chars" "desc" }}
-  {{- $momentTopTaggedCharsTotal := 0 }}
-  {{- range $momentTopTagRaw }}{{- $momentTopTaggedCharsTotal = add $momentTopTaggedCharsTotal .chars -}}{{- end }}
-  {{- $momentTopTagStats := slice }}
-  {{- $momentChartStops := slice }}
-  {{- $momentCursor := 0.0 }}
-  {{- range $i, $item := $momentTopTagRaw }}
-    {{- $percent := 0.0 -}}
-    {{- if gt $momentTopTaggedCharsTotal 0 -}}
-      {{- $percent = mul (div (float $item.chars) (float $momentTopTaggedCharsTotal)) 100 -}}
-    {{- end -}}
-    {{- $startNum := (float $momentCursor) -}}
-    {{- $momentCursor = add (float $momentCursor) (float $percent) -}}
-    {{- $endNum := (float $momentCursor) -}}
-    {{- $color := index $palette (mod $i (len $palette)) -}}
-    {{- $momentTopTagStats = $momentTopTagStats | append (dict
-      "index" $i
-      "name" $item.name
-      "chars" $item.chars
-      "posts" $item.posts
-      "percent" $percent
-      "start" $startNum
-      "end" $endNum
-      "color" $color
-    ) -}}
-    {{- $momentChartStops = $momentChartStops | append (printf "%s %.2f%% %.2f%%" $color $startNum $endNum) -}}
-  {{- end }}
-  {{- $momentChartGradient := delimit $momentChartStops ", " }}
-  {{- $momentsThisYear := where $moments "Date.Year" $currentYear }}
-  {{- $oldestMoment := $moments.ByDate | first 1 }}
-  {{- $newestMoment := $moments.ByDate.Reverse | first 1 }}
-
   {{- /* ===== 阅读量（VerCount）：data/pv_stats.json 由 scripts/fetch_pv.mjs 抓取，
         data/pv_base.json 可选设起始基数（数字或 {base, from, to}），from/to 用于日期分布均摊 ===== */ -}}
   {{- $pvCounts := dict -}}
@@ -473,118 +363,9 @@
     </section>
   </section>
 
-  <section class="stat-category stat-category--moments" id="stat-moments">
-    <header class="stat-category__header">
-      <p class="stat-category__eyebrow">Moments</p>
-      <h2>动态统计</h2>
-    </header>
-
-    <section class="stat-cards">
-      <div class="stat-card">
-        <span class="stat-number">{{ $momentTotal }}</span>
-        <span class="stat-label">动态总数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-number">{{ len $momentPublicTags }}</span>
-        <span class="stat-label">标签数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-number">{{ $momentTotalChars }}</span>
-        <span class="stat-label">总字数（字符）</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-number">{{ len $momentsThisYear }}</span>
-        <span class="stat-label">{{ $currentYear }} 年新动态</span>
-      </div>
-    </section>
-
-    <section class="stat-section">
-      <h3>时间线</h3>
-      <ul class="stat-timeline">
-        {{- if gt (len $oldestMoment) 0 }}
-          {{- with index $oldestMoment 0 }}<li>最早动态：<a href="{{ .RelPermalink }}">{{ .Title }}</a>（{{ .Date.Format "2006-01-02" }}）</li>{{- end }}
-          {{- with index $newestMoment 0 }}<li>最新动态：<a href="{{ .RelPermalink }}">{{ .Title }}</a>（{{ .Date.Format "2006-01-02" }}）</li>{{- end }}
-        {{- else }}
-          <li>暂无已发布动态</li>
-        {{- end }}
-      </ul>
-    </section>
-
-    {{- if gt (len $momentTopTagStats) 0 }}
-    <section class="stat-section" id="stat-moment-chars">
-      <h3>一级标签字数分布</h3>
-      <div class="stat-pie-grid">
-        <div class="stat-pie-card">
-          <div class="stat-pie-shell">
-            <div
-              class="stat-pie-chart"
-              data-chart-segments='{{ $momentTopTagStats | jsonify }}'
-              data-stat-entry-label="条动态"
-              {{ if $momentChartGradient }}style="background: conic-gradient({{ $momentChartGradient }});"{{ end }}>
-              <div class="stat-pie-hole">
-                <span class="stat-pie-total">{{ $momentTopTaggedCharsTotal }}</span>
-                <span class="stat-pie-caption">已分类字符数</span>
-              </div>
-            </div>
-            <div class="stat-pie-tooltip" hidden></div>
-          </div>
-          <p class="stat-pie-note">每条动态按其第一个一级标签归类一次，多标签不重复计数；未打标签或仅含「日常/博客」的动态不计入饼图，因此中心数 ≤ 上方总字数。</p>
-        </div>
-        <div class="stat-pie-legend">
-          <ol class="stat-tag-breakdown">
-            {{- range $momentTopTagStats }}
-            <li>
-              <button type="button" class="stat-tag-item" data-stat-index="{{ .index }}" aria-pressed="false">
-                <span class="stat-tag-swatch" style="background-color: {{ .color }};"></span>
-                <div class="stat-tag-main">
-                  <div class="stat-tag-head">
-                    <span class="stat-tag-name">{{ .name }}</span>
-                    <span class="stat-tag-percent">{{ printf "%.1f%%" .percent }}</span>
-                  </div>
-                  <div class="stat-tag-meta">
-                    <span>{{ .chars }} 字符</span>
-                    <span>{{ .posts }} 条动态</span>
-                  </div>
-                </div>
-              </button>
-            </li>
-            {{- end }}
-          </ol>
-        </div>
-      </div>
-    </section>
-    {{- end }}
-
-    <section class="stat-section" id="stat-moment-tags">
-      <h3>热门标签</h3>
-      <ul class="terms-tags tag-cloud">
-        {{- range first 20 (sort $momentPublicTags "count" "desc") }}
-          <li><a href="{{ .rel }}">{{ .name }} <sup>{{ .count }}</sup></a></li>
-        {{- end }}
-      </ul>
-    </section>
-
-    <section class="stat-section" id="stat-moment-latest">
-      <h3>最新动态</h3>
-      <ul class="stat-posts-list">
-        {{- range first 10 $moments.ByDate.Reverse }}
-        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="stat-date">{{ .Date.Format "2006-01-02" }}</span></li>
-        {{- end }}
-      </ul>
-    </section>
-
-    <section class="stat-section" id="stat-moment-archives">
-      <h3>按年归档</h3>
-      <ul class="stat-archives">
-        {{- range $moments.GroupByDate "2006" }}
-        <li><a href="{{ "moments/" | relLangURL }}">{{ .Key }}</a> <sup>{{ len .Pages }}</sup></li>
-        {{- end }}
-      </ul>
-    </section>
-  </section>
 </div>
 
-{{- if or (gt (len $topTagStats) 0) (gt (len $momentTopTagStats) 0) }}
+{{- if gt (len $topTagStats) 0 }}
 <script>
 (function () {
   const charts = Array.from(document.querySelectorAll('.stat-pie-chart[data-chart-segments]'));

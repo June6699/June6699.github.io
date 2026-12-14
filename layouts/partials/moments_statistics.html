@@ -1,0 +1,73 @@
+{{- $moments := where site.RegularPages "Section" "moments" -}}
+{{- $moments = where $moments "Draft" false -}}
+{{- $moments = where $moments "Title" "ne" "" -}}
+{{- $moments = where $moments "Date.Year" "gt" 1 -}}
+{{- $nowYear := now.Year -}}
+{{- $totalChars := 0 -}}
+{{- $tagCounts := newScratch -}}
+{{- $tagChars := newScratch -}}
+{{- $tagNames := slice -}}
+{{- range $moments -}}
+  {{- $chars := countrunes (plainify .Content) -}}
+  {{- $totalChars = add $totalChars $chars -}}
+  {{- $primaryTag := "" -}}
+  {{- with .Params.tags -}}
+    {{- range . -}}
+      {{- $tag := . | string -}}
+      {{- if not (in (slice "日常" "博客") $tag) -}}
+        {{- if not (in $tagNames $tag) -}}{{- $tagNames = $tagNames | append $tag -}}{{- end -}}
+        {{- $tagCounts.Add $tag 1 -}}
+        {{- $rootTag := index (split $tag "/") 0 -}}
+        {{- if and (eq $primaryTag "") (not (in (slice "日常" "博客") $rootTag)) -}}{{- $primaryTag = $rootTag -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $primaryTag }}{{- $tagChars.Add . $chars -}}{{- end -}}
+{{- end -}}
+<section class="moments-statistics stat-category">
+  <header class="stat-category__header">
+    <p class="stat-category__eyebrow">Private Stream</p>
+    <h2>动态统计</h2>
+  </header>
+  <section class="stat-cards">
+    <div class="stat-card"><span class="stat-number">{{ len $moments }}</span><span class="stat-label">动态总数</span></div>
+    <div class="stat-card"><span class="stat-number">{{ len $tagNames }}</span><span class="stat-label">标签数</span></div>
+    <div class="stat-card"><span class="stat-number">{{ $totalChars }}</span><span class="stat-label">总字数（字符）</span></div>
+    <div class="stat-card"><span class="stat-number">{{ len (where $moments "Date.Year" $nowYear) }}</span><span class="stat-label">{{ $nowYear }} 年新动态</span></div>
+  </section>
+  <section class="stat-section">
+    <h3>动态字数分布</h3>
+    <ol class="stat-tag-breakdown">
+      {{- range $name := $tagNames }}
+      <li class="stat-tag-item">
+        <span class="stat-tag-name">{{ $name }}</span>
+        <span class="stat-tag-meta">{{ $tagChars.Get (index (split $name "/") 0) | default 0 }} 字符 · {{ $tagCounts.Get $name }} 条动态</span>
+      </li>
+      {{- end }}
+    </ol>
+  </section>
+  <section class="stat-section">
+    <h3>最新动态</h3>
+    <ul class="stat-posts-list">
+      {{- range first 10 $moments.ByDate.Reverse }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="stat-date">{{ .Date.Format "2006-01-02" }}</span></li>
+      {{- end }}
+    </ul>
+  </section>
+  <section class="stat-section">
+    <h3>热门标签</h3>
+    <ul class="terms-tags tag-cloud">
+      {{- range $name := $tagNames }}
+      <li><span>{{ $name }} <sup>{{ $tagCounts.Get $name }}</sup></span></li>
+      {{- end }}
+    </ul>
+  </section>
+  <section class="stat-section">
+    <h3>按年归档</h3>
+    <ul class="stat-archives">
+      {{- range $moments.GroupByDate "2006" }}
+      <li><span>{{ .Key }}</span> <sup>{{ len .Pages }}</sup></li>
+      {{- end }}
+    </ul>
+  </section>
+</section>
