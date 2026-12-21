@@ -681,7 +681,6 @@
         link.textContent = item.title;
         var value = document.createElement('span');
         value.textContent = '+' + Math.round(+item.pv || 0);
-        row.appendChild(document.createTextNode((index + 1) + ' '));
         row.appendChild(link);
         row.appendChild(value);
         list.appendChild(row);
